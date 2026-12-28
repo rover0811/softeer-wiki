@@ -1,0 +1,149 @@
+@startmindmap
+<style>
+mindmapDiagram {
+  node {
+    FontName "Apple SD Gothic Neo"
+    FontSize 13
+    Padding 6
+    Margin 4
+    RoundCorner 8
+    BackgroundColor #FFFFFF
+    LineColor #8A94A6
+  }
+  rootNode {
+    FontSize 18
+    FontStyle bold
+    BackgroundColor #1B2230
+    FontColor #FFFFFF
+  }
+  .must {
+    BackgroundColor #FBE1DF
+    LineColor #C8413A
+  }
+  .skim {
+    BackgroundColor #FFF3D6
+    LineColor #C99A06
+  }
+  .skip {
+    BackgroundColor #EEF0F4
+    FontColor #7A8290
+  }
+  .mission {
+    BackgroundColor #DDF1EE
+    LineColor #0E7C86
+  }
+  legend {
+    FontName "Apple SD Gothic Neo"
+    FontSize 12
+  }
+}
+</style>
+
+* E-R Model 설계하기\n(DSC 7판 6장, 241-300쪽)
+
+' ===== 오른쪽: 요구사항에서 테이블까지 =====
+** 1. 설계 과정 (6.1, 241쪽) <<skim>>
+*** 설계 단계
+**** 요구사항 분석: 사용자가 원하는 데이터
+**** 개념 설계: E-R 다이어그램
+**** 논리 설계: 관계 스키마(테이블)로 변환
+**** 물리 설계: 인덱스, 파일 구성
+*** 피해야 할 두 가지
+**** 중복: 같은 정보를 여러 곳에 저장
+**** 불완전: 표현할 수 없는 사실이 생김
+
+** 2. E-R 모델 (6.2, 244쪽) <<must>>
+*** Entity / Entity Set
+**** 구별 가능한 실세계 객체와 그 집합
+**** 속성(attribute)으로 설명
+*** Relationship / Relationship Set
+**** 여러 entity 사이의 연관
+**** 관계에도 속성 가능 (예: advisor의 date)
+**** Role: 같은 집합이 두 번 참여할 때 역할 이름
+**** Recursive: 자기 자신과의 관계 (선수과목)
+*** 차수: binary가 대부분, n-ary는 드묾
+
+** 3. 복합 속성 (6.3, 249쪽) <<skim>>
+*** 단순 vs 복합 (name: first, last)
+*** 단일값 vs 다중값 {phone_number}
+*** 유도 속성 age(): 생년월일에서 계산
+*** NULL: 값 없음 또는 모름
+
+** 4. 매핑 카디널리티 (6.4, 252쪽) <<must>>
+*** 1:1, 1:N, N:1, M:N
+*** 참여 제약
+**** Total: 모든 entity가 반드시 참여 (이중선)
+**** Partial: 참여하지 않아도 됨
+*** 범위 표기 l..h (0..*, 1..1)
+*** 미션 연결: member 1 : N orders,\norders는 member에 total 참여 <<mission>>
+
+** 5. Primary Key (6.5, 256쪽) <<must>>
+*** Superkey, Candidate key, Primary key
+*** 관계 집합의 PK
+**** M:N: 양쪽 PK의 합
+**** 1:N: N쪽 PK만으로 충분
+**** 1:1: 어느 쪽 PK든 가능
+*** Weak Entity Set
+**** 자기 속성만으로 PK를 못 만듦
+**** Identifying entity + discriminator
+**** 예: section은 course 없이 식별 불가
+
+** 6. 중복 속성 제거 (6.6, 261쪽) <<skim>>
+*** 관계로 표현되는 속성은 entity에서 뺀다
+*** 예: instructor의 dept_name\n대신 inst_dept 관계
+
+** 7. 관계 스키마로 변환 (6.7, 264쪽) <<must>>
+*** Strong entity: 그대로 테이블
+*** 복합 속성: 하위 속성으로 펼침
+*** 다중값 속성: 별도 테이블 + FK
+*** Weak entity: 식별 entity의 PK + discriminator
+*** Relationship set
+**** M:N: 관계 테이블 (양쪽 PK + 관계 속성)
+**** 1:N, N:1: N쪽 테이블에 FK로 합침
+**** total 참여면 NOT NULL FK
+*** 미션 연결: orders.member_id FK,\nNOT NULL, ON DELETE 정책 <<mission>>
+
+' ===== 왼쪽: 고급 기능과 설계 판단 =====
+left side
+
+** 8. 확장 E-R 기능 (6.8, 271쪽) <<skim>>
+*** Specialization: 위에서 아래로 하위 집합 (person에서 student)
+*** Generalization: 아래에서 위로 공통점 묶기
+*** 속성 상속: 하위가 상위 속성을 물려받음
+*** 제약
+**** Overlapping vs Disjoint
+**** Total vs Partial
+*** Aggregation: 관계를 entity처럼 다룸 <<skip>>
+*** 테이블 변환: 상위 PK 공유 또는 하위만 테이블 <<skip>>
+
+** 9. 설계 이슈 (6.9, 279쪽) <<must>>
+*** 흔한 실수 (6.9.1)
+**** 다른 entity의 PK를 속성으로 넣음 (관계로 표현)
+**** 관계 집합에 양쪽 PK를 속성으로 또 넣음
+**** 다중값이 필요한데 단일값 속성 사용
+*** Entity vs 속성: phone을 속성으로? entity로?
+*** Entity vs 관계: 주문은 entity인가 관계인가
+*** Binary vs n-ary: n-ary는 binary로 쪼갤 수 있음
+
+** 10. 다른 표기법 (6.10, 285쪽) <<skim>>
+*** Crow's foot: ERD 도구 대부분이 쓰는 표기 <<skim>>
+*** Chen 표기와 비교
+*** UML 클래스 다이어그램 <<skip>>
+
+** 11. 그 밖의 설계 고려 (6.11, 291쪽) <<skip>>
+*** 기능 요구사항, 권한
+*** 데이터 흐름과 워크플로
+*** 스키마 진화: 나중에 바뀔 것을 대비
+
+** 12. 정리와 다음 장 (6.12, 292쪽) <<skim>>
+*** Summary 2쪽 + Review Terms로 복습
+*** 7장 정규화: E-R이 놓친 중복을 함수 종속으로 검증
+*** 분석계: 정규화 OLTP와 Kimball Star Schema 비교 (Pything 11회차)
+
+legend right
+  <color:#C8413A>■</color> 꼭 읽기: 6.2, 6.4, 6.5, 6.7, 6.9 (약 27쪽)
+  <color:#C99A06>■</color> 훑기: 그림과 굵은 용어 위주
+  <color:#7A8290>■</color> 건너뛰어도 됨
+  <color:#0E7C86>■</color> W1M2 미션 (member, orders)과 연결
+endlegend
+@endmindmap

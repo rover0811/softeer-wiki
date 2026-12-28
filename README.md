@@ -11,7 +11,7 @@
 - [Data Modeling](til/data-modeling.md)
 
 ### 미션
-- [W1M1](missions/w1m1.md)
+- [W1M0 SQL Tutorial 학습](missions/w1m0.md)
 
 ## 작성 규칙
 - 문서는 Markdown으로 작성합니다.
