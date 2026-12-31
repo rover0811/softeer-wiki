@@ -5,6 +5,7 @@
 ## 목차
 
 ### 회고
+- [2026-12-31](retrospective/2026-12-31.md)
 - [2026-12-30](retrospective/2026-12-30.md)
 - [2026-12-29](retrospective/2026-12-29.md)
 - [2026-12-28](retrospective/2026-12-28.md)
@@ -15,6 +16,7 @@
 ### 미션
 - [W1M0 SQL Tutorial 학습](missions/w1m0.md)
 - [W1M2 가상 리눅스에 MySQL 설치](missions/w1m2.md)
+- [W1M3 SQL로 비즈니스 데이터 탐색과 검증](missions/W1M3.md)
 
 ## 작성 규칙
 - 문서는 Markdown으로 작성
