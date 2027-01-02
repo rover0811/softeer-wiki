@@ -123,6 +123,13 @@ LEFT JOIN rental r ON r.customer_id = c.customer_id
 LEFT JOIN payment p ON p.rental_id = r.rental_id
 GROUP BY c.store_id;
 
+-- [1-4 비교] 고객 소속 매장과 재고 매장이 다른 대여 건수
+SELECT COUNT(*) AS rentals_at_other_store
+FROM rental r
+JOIN customer c ON c.customer_id = r.customer_id
+JOIN inventory i ON i.inventory_id = r.inventory_id
+WHERE c.store_id <> i.store_id;
+
 -- [2-1] 고객 평균보다 큰 결제
 -- 테이블: payment (CTE로 고객별 평균을 한 번만 계산)
 WITH avg_pay AS (SELECT customer_id, AVG(amount) AS avg_amount FROM payment GROUP BY customer_id)
