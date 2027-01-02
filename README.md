@@ -15,6 +15,7 @@
 
 ### 미션
 - [W1M0 SQL Tutorial 학습](missions/w1m0.md)
+- [W1M1 논리 모델링 연습](missions/w1m1.md)
 - [W1M2 가상 리눅스에 MySQL 설치](missions/w1m2.md)
 - [W1M3 SQL로 비즈니스 데이터 탐색과 검증](missions/W1M3.md)
 
