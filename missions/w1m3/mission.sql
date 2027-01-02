@@ -256,3 +256,21 @@ SELECT ym, store_id, customer_id, paid, rn FROM ranked WHERE rn <= 5 ORDER BY ym
 -- [B-3] 고객별 가장 최근 대여 1건
 WITH x AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY rental_date DESC, rental_id DESC) AS rn FROM rental r)
 SELECT customer_id, rental_id, rental_date FROM x WHERE rn = 1;
+
+-- [B-4] 고객별 월 결제액과 누적 결제액
+WITH monthly AS (
+  SELECT customer_id, DATE_FORMAT(payment_date, '%Y-%m') AS ym, SUM(amount) AS paid
+  FROM payment GROUP BY customer_id, ym)
+SELECT customer_id, ym, paid,
+       SUM(paid) OVER (PARTITION BY customer_id ORDER BY ym ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_paid
+FROM monthly ORDER BY customer_id, ym;
+
+-- [B-5] 다중 JOIN 쿼리 실행 계획 (1-1)
+EXPLAIN
+SELECT cat.name, COUNT(DISTINCT r.rental_id), SUM(p.amount)
+FROM category cat
+JOIN film_category fc ON fc.category_id = cat.category_id
+JOIN inventory i ON i.film_id = fc.film_id
+JOIN rental r ON r.inventory_id = i.inventory_id
+JOIN payment p ON p.rental_id = r.rental_id
+GROUP BY cat.category_id, cat.name;
