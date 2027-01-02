@@ -82,16 +82,15 @@ SELECT (SELECT COUNT(*) FROM customer) AS customers,
 
 -- [1-3] 대여 30회 이상 고객의 대여 횟수와 총 결제액
 -- 질문: 단골 고객은 누구이고 얼마나 결제했는가
--- 테이블: customer, rental, payment (각각 먼저 집계해 중복 집계 방지)
-WITH r AS (SELECT customer_id, COUNT(*) AS rental_cnt FROM rental GROUP BY customer_id),
-     p AS (SELECT customer_id, SUM(amount) AS paid FROM payment GROUP BY customer_id)
-SELECT c.customer_id, c.first_name, c.last_name, r.rental_cnt, p.paid
+-- 테이블: customer, rental, payment (결제는 고객별로 먼저 집계해 대여 행과 곱해지지 않게 함)
+WITH p AS (SELECT customer_id, SUM(amount) AS paid FROM payment GROUP BY customer_id)
+SELECT c.customer_id, c.first_name, c.last_name, COUNT(r.rental_id) AS rental_cnt, p.paid
 FROM customer c
-JOIN r ON r.customer_id = c.customer_id
+JOIN rental r ON r.customer_id = c.customer_id
 JOIN p ON p.customer_id = c.customer_id
-GROUP BY c.customer_id, c.first_name, c.last_name, r.rental_cnt, p.paid
-HAVING r.rental_cnt >= 30
-ORDER BY r.rental_cnt DESC;
+GROUP BY c.customer_id, c.first_name, c.last_name, p.paid
+HAVING COUNT(r.rental_id) >= 30
+ORDER BY rental_cnt DESC;
 
 -- [1-4] 매장별 활성 고객 수, 대여 건수, 총 매출 (대여한 재고가 있는 매장 기준)
 -- 질문: 실제 거래가 일어난 매장별로 이용 고객과 실적이 어떤가
