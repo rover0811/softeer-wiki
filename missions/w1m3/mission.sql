@@ -93,9 +93,28 @@ GROUP BY c.customer_id, c.first_name, c.last_name, r.rental_cnt, p.paid
 HAVING r.rental_cnt >= 30
 ORDER BY r.rental_cnt DESC;
 
--- [1-4] 매장별 활성 고객 수, 대여 건수, 총 매출 (고객 소속 매장 기준)
--- 질문: 매장별로 고객 기반과 실적이 어떤가
--- 테이블: store, customer, rental, payment
+-- [1-4] 매장별 활성 고객 수, 대여 건수, 총 매출 (대여한 재고가 있는 매장 기준)
+-- 질문: 실제 거래가 일어난 매장별로 이용 고객과 실적이 어떤가
+-- 테이블: rental, inventory, customer, payment
+SELECT i.store_id,
+       COUNT(DISTINCT CASE WHEN c.active = 1 THEN r.customer_id END) AS active_customers,
+       COUNT(DISTINCT r.rental_id) AS rentals,
+       SUM(p.amount) AS revenue
+FROM rental r
+JOIN inventory i ON i.inventory_id = r.inventory_id
+JOIN customer c ON c.customer_id = r.customer_id
+LEFT JOIN payment p ON p.rental_id = r.rental_id
+GROUP BY i.store_id;
+
+-- [1-4 비교] DISTINCT 없이 고객 수를 센 결과
+SELECT i.store_id,
+       COUNT(CASE WHEN c.active = 1 THEN r.customer_id END) AS active_customers_no_distinct
+FROM rental r
+JOIN inventory i ON i.inventory_id = r.inventory_id
+JOIN customer c ON c.customer_id = r.customer_id
+GROUP BY i.store_id;
+
+-- [1-4 비교] 고객 소속 매장 기준
 SELECT c.store_id,
        COUNT(DISTINCT CASE WHEN c.active = 1 THEN c.customer_id END) AS active_customers,
        COUNT(DISTINCT r.rental_id) AS rentals,
@@ -104,18 +123,6 @@ FROM customer c
 LEFT JOIN rental r ON r.customer_id = c.customer_id
 LEFT JOIN payment p ON p.rental_id = r.rental_id
 GROUP BY c.store_id;
-
--- [1-4 비교] DISTINCT 없이 고객 수를 센 결과
-SELECT c.store_id,
-       COUNT(CASE WHEN c.active = 1 THEN c.customer_id END) AS active_customers_no_distinct
-FROM customer c
-LEFT JOIN rental r ON r.customer_id = c.customer_id
-GROUP BY c.store_id;
-
--- [1-4 비교] 재고 매장 기준 대여 건수
-SELECT i.store_id, COUNT(*) AS rentals_by_inventory_store
-FROM rental r JOIN inventory i ON i.inventory_id = r.inventory_id
-GROUP BY i.store_id;
 
 -- [2-1] 고객 평균보다 큰 결제
 -- 테이블: payment (CTE로 고객별 평균을 한 번만 계산)
