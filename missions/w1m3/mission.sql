@@ -210,6 +210,21 @@ SELECT COUNT(*) AS unreturned_and_zero
 FROM rental r JOIN payment p ON p.rental_id = r.rental_id
 WHERE r.return_date IS NULL AND p.amount = 0;
 
+-- [3-2 보조] 같은 시각에 대여가 몰린 시각과 그중 미반납 건수
+SELECT rental_date, COUNT(*) AS rentals, SUM(return_date IS NULL) AS unreturned
+FROM rental
+GROUP BY rental_date
+HAVING COUNT(*) > 3;
+
+-- [3-2 보조] 2006-02 결제와 0원 결제가 모두 그 시각의 대여에서 나왔는지
+SELECT COUNT(*) AS payments_2006_02,
+       SUM(r.rental_date = '2006-02-14 15:16:03') AS from_batch,
+       SUM(p.amount = 0) AS zero_payments,
+       SUM(p.amount = 0 AND r.rental_date = '2006-02-14 15:16:03') AS zero_from_batch
+FROM payment p
+JOIN rental r ON r.rental_id = p.rental_id
+WHERE p.payment_date >= '2006-02-01' AND p.payment_date < '2006-03-01';
+
 -- [B-1] 카테고리별 매출 상위 3개 영화
 WITH film_rev AS (
   SELECT cat.name AS category, f.title, SUM(p.amount) AS revenue
