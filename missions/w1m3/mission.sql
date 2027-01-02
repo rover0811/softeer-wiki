@@ -217,6 +217,42 @@ WITH film_rev AS (
 ranked AS (SELECT *, DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk FROM film_rev)
 SELECT category, title, revenue, rnk FROM ranked WHERE rnk <= 3 ORDER BY category, rnk;
 
+-- [B-1 확인] 상위 3위 안에 동점이 있는지 (0행이면 동점 없음)
+WITH film_rev AS (
+  SELECT fc.category_id, f.film_id, SUM(p.amount) AS revenue
+  FROM film_category fc JOIN film f ON f.film_id = fc.film_id
+  JOIN inventory i ON i.film_id = f.film_id JOIN rental r ON r.inventory_id = i.inventory_id
+  JOIN payment p ON p.rental_id = r.rental_id
+  GROUP BY fc.category_id, f.film_id),
+ranked AS (SELECT *, DENSE_RANK() OVER (PARTITION BY category_id ORDER BY revenue DESC) AS rnk FROM film_rev)
+SELECT category_id, rnk, COUNT(*) AS films FROM ranked WHERE rnk <= 3 GROUP BY category_id, rnk HAVING COUNT(*) > 1;
+
+-- [B-1 서브쿼리] 같은 순위를 상관 서브쿼리로 계산
+SELECT cat.name AS category, f.title, fr.revenue,
+       (SELECT COUNT(DISTINCT fr2.revenue) FROM
+          (SELECT fc2.category_id, SUM(p2.amount) AS revenue
+           FROM film_category fc2 JOIN inventory i2 ON i2.film_id = fc2.film_id
+           JOIN rental r2 ON r2.inventory_id = i2.inventory_id JOIN payment p2 ON p2.rental_id = r2.rental_id
+           GROUP BY fc2.category_id, fc2.film_id) fr2
+        WHERE fr2.category_id = fr.category_id AND fr2.revenue > fr.revenue) + 1 AS rnk
+FROM (SELECT fc.category_id, fc.film_id, SUM(p.amount) AS revenue
+      FROM film_category fc JOIN inventory i ON i.film_id = fc.film_id
+      JOIN rental r ON r.inventory_id = i.inventory_id JOIN payment p ON p.rental_id = r.rental_id
+      GROUP BY fc.category_id, fc.film_id) fr
+JOIN category cat ON cat.category_id = fr.category_id
+JOIN film f ON f.film_id = fr.film_id
+HAVING rnk <= 3
+ORDER BY category, rnk;
+
+-- [B-2] 월별, 매장별 고객 월간 결제액 상위 5명
+-- 그레인: 월 x 매장(고객 소속 매장) x 고객
+WITH monthly AS (
+  SELECT DATE_FORMAT(p.payment_date, '%Y-%m') AS ym, c.store_id, p.customer_id, SUM(p.amount) AS paid
+  FROM payment p JOIN customer c ON c.customer_id = p.customer_id
+  GROUP BY ym, c.store_id, p.customer_id),
+ranked AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY ym, store_id ORDER BY paid DESC, customer_id) AS rn FROM monthly)
+SELECT ym, store_id, customer_id, paid, rn FROM ranked WHERE rn <= 5 ORDER BY ym, store_id, rn;
+
 -- [B-3] 고객별 가장 최근 대여 1건
 WITH x AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY rental_date DESC, rental_id DESC) AS rn FROM rental r)
 SELECT customer_id, rental_id, rental_date FROM x WHERE rn = 1;
